@@ -252,18 +252,26 @@ public final class MecanumDrive {
     }
 
     public void setDrivePowers(PoseVelocity2d powers) {
-        MecanumKinematics.WheelVelocities<Time> wheelVels = new MecanumKinematics(1).inverse(
+        setDrivePowers(powers, 1.0);
+    }
+
+    // Normalize first. Otherwise combined strafe and turn can cancel a reduced drive limit.
+    public void setDrivePowers(PoseVelocity2d powers, double driveScale) {
+        MecanumKinematics.WheelVelocities<Time> wheels = new MecanumKinematics(1).inverse(
                 PoseVelocity2dDual.constant(powers, 1));
+        double scale = wheelScale(wheels, driveScale);
+        leftFront.setPower(wheels.leftFront.value() * scale);
+        leftBack.setPower(wheels.leftBack.value() * scale);
+        rightBack.setPower(wheels.rightBack.value() * scale);
+        rightFront.setPower(wheels.rightFront.value() * scale);
+    }
 
-        double maxPowerMag = 1;
-        for (DualNum<Time> power : wheelVels.all()) {
-            maxPowerMag = Math.max(maxPowerMag, power.value());
+    static double wheelScale(MecanumKinematics.WheelVelocities<Time> wheels, double driveScale) {
+        double maxPowerMag = 1.0;
+        for (DualNum<Time> power : wheels.all()) {
+            maxPowerMag = Math.max(maxPowerMag, Math.abs(power.value()));
         }
-
-        leftFront.setPower(wheelVels.leftFront.get(0) / maxPowerMag);
-        leftBack.setPower(wheelVels.leftBack.get(0) / maxPowerMag);
-        rightBack.setPower(wheelVels.rightBack.get(0) / maxPowerMag);
-        rightFront.setPower(wheelVels.rightFront.get(0) / maxPowerMag);
+        return Math.max(0.0, Math.min(1.0, driveScale)) / maxPowerMag;
     }
 
     public final class FollowTrajectoryAction implements Action {

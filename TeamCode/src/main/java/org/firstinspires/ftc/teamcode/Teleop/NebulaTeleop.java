@@ -14,17 +14,21 @@ public class NebulaTeleop extends LinearOpMode {
 
         limeLight.HardwareMapSubsystem(hardwareMap);
         limeLight.startLimelight();
-        limeLight.pipeline(1);
-        waitForStart();
+        try {
+            limeLight.pipeline(1);
+            waitForStart();
 
-        while (opModeIsActive()) {
-            double distToCenter = limeLight.get3Ddistance();
-            if (distToCenter == Integer.MIN_VALUE) {
-                telemetry.addData("Vision", "No Tag Seen");
-            } else {
-                telemetry.addData("3D Straight Dist to Center (in)", "%.2f", distToCenter);
+            while (opModeIsActive()) {
+                double distToCenter = limeLight.get3Ddistance();
+                if (distToCenter == Integer.MIN_VALUE) {
+                    telemetry.addData("Vision", "No Tag Seen");
+                } else {
+                    telemetry.addData("3D Straight Dist to Center (in)", "%.2f", distToCenter);
+                }
+                telemetry.update();
             }
-            telemetry.update();
+        } finally {
+            limeLight.turnoffLimeLight();
         }
     }
 }

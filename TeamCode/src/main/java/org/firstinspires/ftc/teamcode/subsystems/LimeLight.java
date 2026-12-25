@@ -1,8 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.limelightvision.LLResult;
-import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 
@@ -22,7 +20,8 @@ public class LimeLight {
     }
 
     public void pipeline(int pipeline){
-        limelight.pipelineSwitch(pipeline);
+        wantedPipeline = pipeline;
+        sendSwitch();
     }
 
     private void sendSwitch() {
