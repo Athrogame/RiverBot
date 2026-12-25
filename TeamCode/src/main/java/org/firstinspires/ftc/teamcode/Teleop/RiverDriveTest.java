@@ -10,6 +10,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.RoadRunner.MecanumDrive;
 import org.firstinspires.ftc.teamcode.subsystems.PowerManager;
+import org.firstinspires.ftc.teamcode.subsystems.Turret;
+import org.firstinspires.ftc.teamcode.subsystems.TurretPad;
 
 @TeleOp(name = "River Drive Test", group = "RiverBot")
 public class RiverDriveTest extends LinearOpMode {
@@ -20,17 +22,22 @@ public class RiverDriveTest extends LinearOpMode {
     public void runOpMode() throws InterruptedException {
         MecanumDrive drive = new MecanumDrive(hardwareMap, new Pose2d(0, 0, 0));
         PowerManager power = new PowerManager();
+        Turret turret = new Turret(hardwareMap);
+        TurretPad pad = new TurretPad();
         ElapsedTime loop = new ElapsedTime();
         ElapsedTime display = new ElapsedTime();
         boolean enabled = false;
 
         try {
             drive.setDrivePowers(STOP);
-            telemetry.addLine("Drive only. Center sticks before START.");
-            telemetry.addLine("A toggles shooting speed. B stops drive.");
+            telemetry.addLine("Center sticks and release D-pad before START.");
+            telemetry.addData("Turret", turret.status());
+            telemetry.addLine("D-pad: up forward, left/right side, down rear if calibrated.");
+            telemetry.addLine("A changes drive speed. B stops drive and turret.");
             telemetry.update();
             waitForStart();
             gamepad1.aWasPressed(); // discard any presses from INIT
+            gamepad1.yWasPressed();
             loop.reset();
 
             while (opModeIsActive()) {
@@ -55,6 +62,11 @@ public class RiverDriveTest extends LinearOpMode {
                     drive.setDrivePowers(STOP);
                 }
 
+                TurretPad.Direction direction = pad.read(enabled, gamepad1.dpad_up,
+                        gamepad1.dpad_right, gamepad1.dpad_left, gamepad1.dpad_down);
+                boolean zero = gamepad1.yWasPressed() && forward == 0 && left == 0 && turn == 0;
+                turret.update(direction, dt, enabled, zero);
+
                 // Current reads involve the hubs. Sample at 5 Hz instead of every drive loop.
                 if (display.seconds() >= 0.2) {
                     display.reset();
@@ -63,6 +75,7 @@ public class RiverDriveTest extends LinearOpMode {
                             + drive.rightFront.getCurrent(CurrentUnit.AMPS)
                             + drive.rightBack.getCurrent(CurrentUnit.AMPS);
                     telemetry.addData("Drive", enabled ? "Enabled" : "Stopped - release B and center sticks");
+                    turret.show(telemetry);
                     telemetry.addData("A mode", power.isShooting() ? "Shot practice (drive only)" : "Normal");
                     telemetry.addData("Drive limit", "%.0f%%", enabled ? 100 * power.getDrivePower() : 0);
                     telemetry.addData("Battery", "%.2f V", drive.voltageSensor.getVoltage());
@@ -71,7 +84,11 @@ public class RiverDriveTest extends LinearOpMode {
                 }
             }
         } finally {
-            drive.setDrivePowers(STOP);
+            try {
+                drive.setDrivePowers(STOP);
+            } finally {
+                turret.stop();
+            }
         }
     }
 
